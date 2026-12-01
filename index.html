@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8372d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="소화기점검">
+<title>소화기 점검</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2430;--mute:#667085;--line:#e3e6eb;--brand:#c8372d;--ok:#1f8a4c;--ok-bg:#e6f4ec;--warn:#b7791f;--warn-bg:#fdf3df;--bad:#c8372d;--bad-bg:#fbe9e7;--info:#2b6cb0;--info-bg:#e7f0fa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;overscroll-behavior:none}
+.bar{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.bar b{font-size:18px;flex:1}
+.chip{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;white-space:nowrap}
+.chip.warn{background:#fff;color:var(--brand);font-weight:700}
+main{padding:12px 12px calc(24px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+h2{font-size:18px;margin:0 0 8px}.sub{color:var(--mute);font-size:13.5px}
+label.f{display:block;font-size:13.5px;color:var(--mute);margin:12px 0 4px}
+input,textarea,select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 16px;font-weight:600}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.w{width:100%}.btn:disabled{opacity:.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 스캐너 */
+.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;width:100%}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.frame i{width:62%;aspect-ratio:1;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.frame.hit i{border-color:#4cd17f}
+.camtxt{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.camerr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:12px}
+/* 점검 */
+.head{background:var(--brand);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.no{font-family:ui-monospace,monospace;font-size:13px;background:rgba(255,255,255,.22);border-radius:6px;padding:2px 7px}
+.loc{font-size:22px;font-weight:700;line-height:1.3;margin-top:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14.5px}.kv span:nth-child(odd){color:var(--mute)}
+.big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.big button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:20px 4px;font-size:19px;font-weight:800}
+.big .ok{border-color:var(--ok);color:var(--ok)}.big .bad{border-color:var(--bad);color:var(--bad)}.big .skip{border-color:var(--warn);color:var(--warn)}
+.big .sel.bad{background:var(--bad);color:#fff}.big .sel.skip{background:var(--warn);color:#fff}
+.opt{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}.opt input{width:24px;height:24px;flex:none}
+.note{border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px;background:var(--info-bg);color:var(--info)}
+.note.g{background:var(--ok-bg);color:var(--ok)}.note.e{background:var(--bad-bg);color:var(--bad)}.note.w{background:var(--warn-bg);color:var(--warn)}
+.badge{font-size:12px;padding:1px 8px;border-radius:99px;font-weight:600}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-bad{background:var(--bad-bg);color:var(--bad)}.b-warn{background:var(--warn-bg);color:var(--warn)}.b-mute{background:#eef0f3;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;transition:.2s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
+.toast.on{opacity:.95}
+.list div{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.links .btn{flex:1;padding:10px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="bar"><b>🧯 소화기 점검</b><button class="chip" id="qchip" data-a="queue" hidden></button><button class="chip" data-a="menu">☰</button></div>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<script src="config.js"></script>
+<script src="jsQR.js"></script>
+<script>
+(function(){
+'use strict';
+var VER='app v1.0 (2026-12-01)';
+var CHK=[['gauge','압력 이상 (압력계 녹색 범위 벗어남)'],['pin','안전핀·봉인 불량'],['hose','호스·노즐 손상'],['body','본체 부식·변형'],['sign','표지·비치 위치 부적정'],['access','접근·사용 장애물']];
+var SKIP=['접근 불가(잠김·사용 중)','소화기 없음(분실·이동)','기타'];
+var SN={ok:'정상',bad:'불량',skip:'미점검',none:'기록 없음'},SB={ok:'b-ok',bad:'b-bad',skip:'b-warn',none:'b-mute'};
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function lj(k,d){try{return JSON.parse(ls(k))||d}catch(e){return d}}
+function no(id){return 'FE-'+String(id).replace(/^e/,'')}
+function loc(it){return it.b+(it.f?' '+it.f:'')}
+function pad(n){return ('0'+n).slice(-2)}
+function ym(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)}
+function toast(t,ms){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},ms||2200)}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ---------- 설정·서버 ---------- */
+function api(){return (ls('fe.api')||(window.FE_CONFIG&&FE_CONFIG.API_URL)||'').trim()}
+function post(action,extra){
+  var body=Object.assign({action:action},extra||{});
+  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},20000);
+  return fetch(api(),{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow',signal:ctl&&ctl.signal})
+    .then(function(r){clearTimeout(tm);if(!r.ok)throw {net:true,msg:'서버 응답 오류 '+r.status};return r.json()},function(e){clearTimeout(tm);throw {net:true,msg:'통신 실패'}})
+    .then(function(j){if(!j||!j.ok)throw {net:false,msg:(j&&j.error)||'서버 오류'};return j.data});
+}
+var C=lj('fe.cache',null);            // 소화기 목록·이번 달 기록 캐시
+function refresh(){if(!api()||!navigator.onLine)return Promise.resolve();return post('public').then(function(d){C=d;ls('fe.cache',JSON.stringify(d));if(S.view==='scan')draw()}).catch(function(){})}
+function curM(){return ym(new Date())}
+function item(id){return C&&C.items?C.items.find(function(x){return x.id===id}):null}
+function check(id){var q=Q.filter(function(x){return x.id===id&&ym(new Date(x.at))===curM()}).pop();if(q)return{s:q.s,d:q.at.slice(0,10),who:q.who,queued:true};return C&&C.month===curM()&&C.checks?C.checks[id]||null:null}
+
+/* ---------- 전송 대기열 (통신 안 될 때 모아 두었다가 자동 전송) ---------- */
+var Q=lj('fe.q',[]),flushing=false;
+function saveQ(){ls('fe.q',JSON.stringify(Q));var c=$('#qchip'),n=Q.length,bad=Q.filter(function(x){return x.err}).length;c.hidden=!n;c.className='chip'+(bad?' warn':'');c.textContent=bad?'전송 실패 '+bad:'전송 대기 '+n}
+function flush(){
+  if(flushing||!Q.length||!api())return Promise.resolve();
+  flushing=true;
+  var next=function(){
+    var x=Q.find(function(q){return !q.err});
+    if(!x){flushing=false;saveQ();return refresh()}
+    return post('save',{data:x}).then(function(){Q.splice(Q.indexOf(x),1);saveQ();return next()},function(e){
+      if(e.net){flushing=false;saveQ();return}           // 통신 불가: 다음에 다시
+      x.err=e.msg;saveQ();return next();                  // PIN 오류 등: 실패로 표시
+    });
+  };
+  return next();
+}
+window.addEventListener('online',function(){flush();refresh()});
+setInterval(function(){if(navigator.onLine)flush()},30000);
+setInterval(refresh,180000);
+
+/* ---------- 화면 상태 ---------- */
+var S={view:'',id:null,mode:'',x:{},reason:SKIP[0],memo:'',last:null};
+function go(v,id){if(v==='scan'&&S.view==='item'){S.skipId=S.id;S.skipUntil=Date.now()+4000}stopCam();S.view=v;if(id!==undefined)S.id=id;S.mode='';S.x={};S.reason=SKIP[0];S.memo='';draw();scrollTo(0,0);
+  if(v==='item'&&!item(S.id)&&api()&&navigator.onLine){var want=S.id;post('item',{id:want}).then(function(r){if(!r.found)return;C=C||{items:[],checks:{},month:curM()};C.items.push(r.item);if(r.check&&r.month===C.month)C.checks[want]=r.check;if(S.view==='item'&&S.id===want)draw()}).catch(function(){})}}
+function draw(){
+  var me={who:ls('fe.who')||'',pin:ls('fe.pin')||''};
+  if(!api()||!me.who)S.view='setup';
+  var h=({setup:vSetup,scan:vScan,item:vItem,queue:vQueue,menu:vMenu,num:vNum})[S.view||'scan']();
+  $('#app').innerHTML=h;bind();
+  if(S.view==='scan'||!S.view)startCam();
+}
+
+function vSetup(){
+  var needApi=!(window.FE_CONFIG&&FE_CONFIG.API_URL);
+  return '<div class="card"><h2>처음 설정</h2><div class="sub">한 번만 입력하면 이 휴대폰에 기억됩니다.</div>'+
+  (needApi?'<label class="f">서버 주소 (관리자에게 받은 웹앱 주소 …/exec)</label><input id="s-api" value="'+esc(api())+'" placeholder="https://script.google.com/macros/s/…/exec">':'')+
+  '<label class="f">점검자 이름</label><input id="s-who" value="'+esc(ls('fe.who')||'')+'" placeholder="예: 황승필">'+
+  '<label class="f">점검자 PIN</label><input id="s-pin" type="password" inputmode="numeric" value="'+esc(ls('fe.pin')||'')+'" placeholder="관리자에게 받은 번호">'+
+  '<button class="btn p w" style="margin-top:16px" data-a="setsave">시작하기</button></div>';
+}
+function vScan(){
+  var last=S.last,left='';
+  if(last&&C){var it=item(last.id);if(it){var rest=C.items.filter(function(x){return x.b===it.b&&x.f===it.f&&x.id!==it.id&&!check(x.id)});left=rest.length?'<b>'+esc(loc(it)||'외부')+'</b> 남은 소화기 '+rest.length+'대: '+esc(rest.slice(0,10).map(function(x){return no(x.id)+' '+x.p}).join(', '))+(rest.length>10?' 외':''):esc(loc(it)||'외부')+' 구역 점검 완료 👍'}}
+  var mine=lj('fe.mine',{}),today=new Date().toISOString().slice(0,10),cnt=mine.d===today?mine.n:0;
+  return (last?'<div class="note '+(last.s==='ok'?'g':last.s==='bad'?'e':'w')+'">'+esc(no(last.id))+' '+SN[last.s]+' 저장'+(last.queued?' (전송 대기)':'')+(left?'<br>'+left:'')+'</div>':'')+
+  '<div class="cam"><video id="vid" playsinline muted></video><div class="frame" id="frm"><i></i></div><div class="camtxt" id="camtxt">QR을 네모 안에 맞추세요</div></div>'+
+  '<div class="links" style="margin-top:10px"><button class="btn" data-a="num">번호로 입력</button><button class="btn" data-a="status">이번 달 현황</button></div>'+
+  '<div class="sub" style="text-align:center;margin-top:8px">오늘 이 휴대폰으로 '+cnt+'대 점검 · '+esc(ls('fe.who')||'')+'</div>';
+}
+function expInfo(it){if(!it.l||!/^\d{4}-\d{2}$/.test(it.m))return null;var y=+it.m.slice(0,4)+it.l,m=+it.m.slice(5,7),ex=new Date(y,m,0);return{d:Math.ceil((ex-new Date())/864e5),label:y+'.'+pad(m)}}
+function vItem(){
+  var it=item(S.id);
+  if(!it)return '<div class="note w">'+esc(no(S.id))+' 소화기 정보를 찾을 수 없습니다.'+(C?' 대장에서 삭제되었거나 다른 QR일 수 있습니다.':' 인터넷 연결 후 다시 시도하세요.')+'</div><button class="btn w" data-a="back">스캔으로 돌아가기</button>';
+  var c=check(S.id),ex=expInfo(it),sel=S.mode;
+  return '<div class="head"><div style="display:flex;justify-content:space-between"><span class="no">'+no(it.id)+'</span><span style="font-size:13px">'+curM()+' 점검</span></div><div class="loc">'+esc(loc(it)||'외부')+'<br>'+esc(it.p)+'</div></div>'+
+  '<div class="card kv"><span>종류</span><span>'+esc(it.t+' '+it.c)+'</span><span>제조</span><span>'+esc(it.m)+'</span><span>만료</span><span>'+(ex?ex.label+(ex.d<0?' <span class="badge b-bad">만료</span>':ex.d<=180?' <span class="badge b-warn">D-'+ex.d+'</span>':''):'해당 없음')+'</span>'+(it.n?'<span>비고</span><span>'+esc(it.n)+'</span>':'')+'</div>'+
+  (c?'<div class="note '+(c.s==='ok'?'g':c.s==='bad'?'e':'w')+'">이번 달 이미 <b>'+SN[c.s]+'</b> ('+esc(c.d+' '+(c.who||''))+(c.queued?', 전송 대기':'')+'). 다시 저장하면 새 기록이 됩니다.</div>':'')+
+  '<div class="card"><div class="sub">압력계·안전핀·호스·본체·표지·주변 장애물을 확인하세요.</div>'+
+  '<div class="big"><button class="ok" data-a="m" data-k="ok">정상</button><button class="bad '+(sel==='bad'?'sel':'')+'" data-a="m" data-k="bad">불량</button><button class="skip '+(sel==='skip'?'sel':'')+'" data-a="m" data-k="skip">미점검</button></div>'+
+  (sel==='bad'?'<div class="sub">불량 항목 선택</div>'+CHK.map(function(k){return '<label class="opt"><input type="checkbox" data-a="x" data-k="'+k[0]+'" '+(S.x[k[0]]?'checked':'')+'>'+k[1]+'</label>'}).join(''):'')+
+  (sel==='skip'?'<div class="sub">점검하지 못한 사유</div>'+SKIP.map(function(r){return '<label class="opt"><input type="radio" name="rs" data-a="rs" data-k="'+esc(r)+'" '+(S.reason===r?'checked':'')+'>'+esc(r)+'</label>'}).join(''):'')+
+  (sel?'<label class="f">메모</label><textarea id="memo" rows="2">'+esc(S.memo)+'</textarea><button class="btn p w" style="margin-top:12px;padding:15px" data-a="save" data-k="'+sel+'">'+SN[sel]+' 저장</button>':'<div class="sub" style="text-align:center">정상이면 [정상]을 누르면 바로 저장됩니다.</div>')+'</div>'+
+  '<button class="btn w" data-a="back">취소하고 스캔으로</button>';
+}
+function vNum(){return '<div class="card"><h2>관리번호로 점검</h2><div class="sub">QR이 훼손되었을 때 라벨의 번호(FE-숫자)를 입력하세요.</div><input id="n-no" inputmode="numeric" placeholder="예: 12" style="margin-top:10px;font-size:20px"><div class="row2" style="margin-top:12px"><button class="btn" data-a="back">취소</button><button class="btn p" data-a="numgo">열기</button></div></div>'}
+function vQueue(){
+  return '<div class="card"><h2>전송 대기 '+Q.length+'건</h2><div class="sub">통신이 안 되는 곳(지하 등)에서 저장한 기록은 여기 모였다가 연결되면 자동으로 전송됩니다.</div><div class="list" style="margin-top:8px">'+
+  (Q.length?Q.map(function(x,i){return '<div><b>'+no(x.id)+'</b> '+SN[x.s]+' · '+esc(x.at.slice(5,16).replace('T',' '))+(x.err?'<br><span style="color:var(--bad)">실패: '+esc(x.err)+' (PIN 오류면 메뉴에서 PIN을 고친 뒤 [지금 전송])</span> <button class="btn" style="padding:4px 10px;font-size:13px" data-a="qdel" data-k="'+i+'">삭제</button>':'')+'</div>'}).join(''):'<div>없음</div>')+'</div>'+
+  '<div class="row2" style="margin-top:12px"><button class="btn" data-a="back">닫기</button><button class="btn p" data-a="qretry">지금 전송</button></div></div>';
+}
+function vMenu(){
+  return '<div class="card"><h2>메뉴</h2><div class="kv" style="margin-bottom:10px"><span>점검자</span><span>'+esc(ls('fe.who')||'')+'</span><span>대장</span><span>'+(C?C.items.length+'대 ('+esc(C.today||'')+' 기준)':'불러오지 못함')+'</span><span>버전</span><span>'+VER+'</span></div>'+
+  '<button class="btn w" data-a="setup">점검자 이름·PIN 변경</button><button class="btn w" style="margin-top:8px" data-a="reload">대장 새로 불러오기</button>'+
+  '<button class="btn w" style="margin-top:8px" data-a="bug">앱 오류 신고</button><button class="btn w" style="margin-top:8px" data-a="back">닫기</button></div>';
+}
+
+/* ---------- 카메라·QR 인식 ---------- */
+var stream=null,raf=null,cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),detector=null,busyDetect=false,lastScan=0;
+try{if('BarcodeDetector' in window)detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}
+function startCam(){
+  var v=$('#vid');if(!v)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camErr('이 브라우저에서는 카메라를 쓸 수 없습니다.');return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){
+    if(S.view!=='scan'&&S.view!==''){s.getTracks().forEach(function(t){t.stop()});return}
+    stream=s;v.srcObject=s;v.play().catch(function(){});loop();
+  }).catch(function(e){camErr(e&&e.name==='NotAllowedError'?'카메라 권한이 거부되었습니다. 휴대폰 설정에서 이 앱(또는 브라우저)의 카메라를 허용해 주세요.':'카메라를 열 수 없습니다.')});
+}
+function camErr(t){var c=$('.cam');if(c)c.insertAdjacentHTML('beforeend','<div class="camerr"><div>'+esc(t)+'</div><button class="btn" data-a="num">번호로 입력</button></div>')}
+function stopCam(){if(raf){cancelAnimationFrame(raf);raf=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+function parseId(t){t=String(t||'');var m=t.match(/[?&]id=(e\d{1,4})\b/)||t.match(/^(e\d{1,4})$/)||t.match(/FE-?(\d{1,4})/i);if(!m)return null;return /^e/.test(m[1])?m[1]:'e'+('00'+m[1]).slice(-3)}
+function onCode(text){
+  var id=parseId(text),t=$('#camtxt');if(!id){if(t)t.textContent='소화기 QR이 아닙니다';return}
+  if(id===S.skipId&&Date.now()<S.skipUntil){if(t)t.textContent='방금 점검한 소화기입니다. 다음 QR을 비추세요';S.skipUntil=Date.now()+2500;return}
+  var f=$('#frm');if(f)f.classList.add('hit');buzz(60);go('item',id);
+}
+function loop(){
+  var v=$('#vid');if(!v||!stream)return;
+  raf=requestAnimationFrame(loop);
+  var now=Date.now();if(busyDetect||now-lastScan<180||v.readyState<2)return;lastScan=now;
+  if(detector){busyDetect=true;detector.detect(v).then(function(r){busyDetect=false;if(r&&r.length&&stream)onCode(r[0].rawValue)}).catch(function(){busyDetect=false;detector=null});return}
+  var w=v.videoWidth,h=v.videoHeight;if(!w)return;var sc=Math.min(1,720/Math.max(w,h));cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);
+  cx.drawImage(v,0,0,cv.width,cv.height);var img=cx.getImageData(0,0,cv.width,cv.height);
+  var r=window.jsQR?jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'}):null;if(r&&r.data)onCode(r.data);
+}
+
+/* ---------- 저장 ---------- */
+function doSave(s){
+  var who=ls('fe.who')||'',pin=ls('fe.pin')||'';
+  var x=Object.keys(S.x).filter(function(k){return S.x[k]});
+  if(s==='bad'&&!x.length&&!S.memo.trim()){toast('불량 항목을 선택하거나 메모를 입력하세요');return}
+  var rec={id:S.id,s:s,x:s==='bad'?x:[],reason:s==='skip'?S.reason:'',memo:S.memo.trim().slice(0,300),who:who,pin:pin,at:new Date().toISOString()};
+  Q.push(rec);saveQ();
+  var mine=lj('fe.mine',{}),today=rec.at.slice(0,10);if(mine.d!==today)mine={d:today,n:0};mine.n++;ls('fe.mine',JSON.stringify(mine));
+  buzz([40,60,40]);S.last={id:S.id,s:s,queued:true};
+  go('scan');
+  flush().then(function(){if(S.last&&S.last.id===rec.id){var still=Q.indexOf(rec)>=0;S.last.queued=still;if(rec.err){toast(no(rec.id)+' 저장 실패: '+rec.err,4500)}else if(S.view==='scan'){var n=$('.note');if(n&&!still)n.innerHTML=n.innerHTML.replace(' (전송 대기)','')}}});
+  toast(no(rec.id)+' '+SN[s]+' 저장');
+}
+
+/* ---------- 이벤트 ---------- */
+function bind(){var m=$('#memo');if(m)m.oninput=function(){S.memo=m.value};var n=$('#n-no');if(n){n.focus();n.onkeydown=function(e){if(e.key==='Enter')numGo()}}}
+function numGo(){var v=(($('#n-no')||{}).value||'').replace(/\D/g,'');if(!v)return;go('item','e'+('00'+parseInt(v,10)).slice(-3))}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-a]');if(!t)return;var a=t.dataset.a,k=t.dataset.k;
+  if(a==='m'){if(k==='ok'){doSave('ok');return}S.mode=k;if(k!=='bad')S.x={};draw()}
+  else if(a==='x'){S.x[k]=t.checked}
+  else if(a==='rs'){S.reason=k}
+  else if(a==='save')doSave(k);
+  else if(a==='back')go('scan');
+  else if(a==='num')go('num');
+  else if(a==='numgo')numGo();
+  else if(a==='queue')go('queue');
+  else if(a==='menu')go('menu');
+  else if(a==='setup')go('setup');
+  else if(a==='qdel'){Q.splice(+k,1);saveQ();draw()}
+  else if(a==='qretry'){var pn=ls('fe.pin')||'',wn=ls('fe.who')||'';Q.forEach(function(x){if(x.err){x.pin=pn;x.who=wn}delete x.err});saveQ();flush().then(draw)}
+  else if(a==='reload'){toast('불러오는 중…');refresh().then(function(){toast(C?'대장 '+C.items.length+'대':'불러오지 못했습니다')})}
+  else if(a==='status'){window.open(api(),'_blank')}
+  else if(a==='bug'){var tx=prompt('무엇이 안 되나요? (관리자에게 전달됩니다)');if(tx&&tx.trim())post('bug',{data:{text:tx,who:ls('fe.who')||'',where:'점검 앱 '+VER+' · '+navigator.userAgent.slice(0,100)}}).then(function(){toast('신고가 접수되었습니다')},function(err){toast('보내지 못했습니다: '+err.msg)})}
+  else if(a==='setsave'){
+    var ap=$('#s-api'),w=$('#s-who').value.trim(),p=$('#s-pin').value.trim();
+    if(ap){var u=ap.value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(u)){toast('서버 주소를 확인하세요 (…/exec)');return}ls('fe.api',u)}
+    if(!w){toast('이름을 입력하세요');return}
+    ls('fe.who',w);ls('fe.pin',p);toast('불러오는 중…');refresh().then(function(){if(!C)toast('대장을 불러오지 못했습니다. 인터넷 연결을 확인하세요',4000);go('scan')});
+  }
+});
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopCam();else if(S.view==='scan')draw()});
+
+/* ---------- 시작 ---------- */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+saveQ();S.view='scan';
+var h=location.hash.match(/e\d{1,4}/);if(h&&api())go('item',h[0]);else draw();
+refresh().then(flush);
+window.__app={S:S,Q:function(){return Q},C:function(){return C},onCode:onCode,flush:flush};
+})();
+</script>
+</body>
+</html>
