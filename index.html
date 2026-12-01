@@ -31,10 +31,10 @@ button{font:inherit;cursor:pointer}
 .btn.w{width:100%}.btn:disabled{opacity:.5}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* 스캐너 */
-.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;width:100%}
+.cam{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:3/4;max-height:56vh;width:100%;margin:0 auto}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
 .frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.frame i{width:62%;aspect-ratio:1;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.frame i{width:56%;aspect-ratio:1;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
 .frame.hit i{border-color:#4cd17f}
 .camtxt{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
 .camerr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;gap:12px}
@@ -67,7 +67,7 @@ button{font:inherit;cursor:pointer}
 <script>
 (function(){
 'use strict';
-var VER='app v1.0 (2026-12-01)';
+var VER='app v1.1 (2026-12-02)';
 var CHK=[['gauge','압력 이상 (압력계 녹색 범위 벗어남)'],['pin','안전핀·봉인 불량'],['hose','호스·노즐 손상'],['body','본체 부식·변형'],['sign','표지·비치 위치 부적정'],['access','접근·사용 장애물']];
 var SKIP=['접근 불가(잠김·사용 중)','소화기 없음(분실·이동)','기타'];
 var SN={ok:'정상',bad:'불량',skip:'미점검',none:'기록 없음'},SB={ok:'b-ok',bad:'b-bad',skip:'b-warn',none:'b-mute'};
@@ -119,7 +119,7 @@ setInterval(refresh,180000);
 
 /* ---------- 화면 상태 ---------- */
 var S={view:'',id:null,mode:'',x:{},reason:SKIP[0],memo:'',last:null};
-function go(v,id){if(v==='scan'&&S.view==='item'){S.skipId=S.id;S.skipUntil=Date.now()+4000}stopCam();S.view=v;if(id!==undefined)S.id=id;S.mode='';S.x={};S.reason=SKIP[0];S.memo='';draw();scrollTo(0,0);
+function go(v,id){stopCam();S.view=v;if(id!==undefined)S.id=id;S.mode='';S.x={};S.reason=SKIP[0];S.memo='';draw();scrollTo(0,0);
   if(v==='item'&&!item(S.id)&&api()&&navigator.onLine){var want=S.id;post('item',{id:want}).then(function(r){if(!r.found)return;C=C||{items:[],checks:{},month:curM()};C.items.push(r.item);if(r.check&&r.month===C.month)C.checks[want]=r.check;if(S.view==='item'&&S.id===want)draw()}).catch(function(){})}}
 function draw(){
   var me={who:ls('fe.who')||'',pin:ls('fe.pin')||''};
@@ -142,8 +142,9 @@ function vScan(){
   if(last&&C){var it=item(last.id);if(it){var rest=C.items.filter(function(x){return x.b===it.b&&x.f===it.f&&x.id!==it.id&&!check(x.id)});left=rest.length?'<b>'+esc(loc(it)||'외부')+'</b> 남은 소화기 '+rest.length+'대: '+esc(rest.slice(0,10).map(function(x){return no(x.id)+' '+x.p}).join(', '))+(rest.length>10?' 외':''):esc(loc(it)||'외부')+' 구역 점검 완료 👍'}}
   var mine=lj('fe.mine',{}),today=new Date().toISOString().slice(0,10),cnt=mine.d===today?mine.n:0;
   return (last?'<div class="note '+(last.s==='ok'?'g':last.s==='bad'?'e':'w')+'">'+esc(no(last.id))+' '+SN[last.s]+' 저장'+(last.queued?' (전송 대기)':'')+(left?'<br>'+left:'')+'</div>':'')+
-  '<div class="cam"><video id="vid" playsinline muted></video><div class="frame" id="frm"><i></i></div><div class="camtxt" id="camtxt">QR을 네모 안에 맞추세요</div></div>'+
-  '<div class="links" style="margin-top:10px"><button class="btn" data-a="num">번호로 입력</button><button class="btn" data-a="status">이번 달 현황</button></div>'+
+  '<div class="cam"><video id="vid" playsinline muted></video><div class="frame" id="frm"><i></i></div><div class="camtxt" id="camtxt">QR 하나를 네모 안에 맞추고 [촬영]을 누르세요</div></div>'+
+  '<button class="btn p w" id="shoot" data-a="shoot" style="margin-top:10px;padding:18px;font-size:20px" disabled>📷 촬영</button>'+
+  '<div class="links" style="margin-top:8px"><button class="btn" data-a="num">번호로 입력</button><button class="btn" data-a="status">이번 달 현황</button></div>'+
   '<div class="sub" style="text-align:center;margin-top:8px">오늘 이 휴대폰으로 '+cnt+'대 점검 · '+esc(ls('fe.who')||'')+'</div>';
 }
 function expInfo(it){if(!it.l||!/^\d{4}-\d{2}$/.test(it.m))return null;var y=+it.m.slice(0,4)+it.l,m=+it.m.slice(5,7),ex=new Date(y,m,0);return{d:Math.ceil((ex-new Date())/864e5),label:y+'.'+pad(m)}}
@@ -173,35 +174,46 @@ function vMenu(){
   '<button class="btn w" style="margin-top:8px" data-a="bug">앱 오류 신고</button><button class="btn w" style="margin-top:8px" data-a="back">닫기</button></div>';
 }
 
-/* ---------- 카메라·QR 인식 ---------- */
-var stream=null,raf=null,cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),detector=null,busyDetect=false,lastScan=0;
-try{if('BarcodeDetector' in window)detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}
+/* ---------- 카메라·QR 인식 (촬영 버튼을 눌렀을 때만, 네모 칸 안쪽만 읽음) ---------- */
+var stream=null,cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),shooting=false;
 function startCam(){
   var v=$('#vid');if(!v)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camErr('이 브라우저에서는 카메라를 쓸 수 없습니다.');return}
   navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){
     if(S.view!=='scan'&&S.view!==''){s.getTracks().forEach(function(t){t.stop()});return}
-    stream=s;v.srcObject=s;v.play().catch(function(){});loop();
+    stream=s;v.srcObject=s;v.play().catch(function(){});var b=$('#shoot');if(b)b.disabled=false;
   }).catch(function(e){camErr(e&&e.name==='NotAllowedError'?'카메라 권한이 거부되었습니다. 휴대폰 설정에서 이 앱(또는 브라우저)의 카메라를 허용해 주세요.':'카메라를 열 수 없습니다.')});
 }
 function camErr(t){var c=$('.cam');if(c)c.insertAdjacentHTML('beforeend','<div class="camerr"><div>'+esc(t)+'</div><button class="btn" data-a="num">번호로 입력</button></div>')}
-function stopCam(){if(raf){cancelAnimationFrame(raf);raf=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+function stopCam(){shooting=false;if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
 function parseId(t){t=String(t||'');var m=t.match(/[?&]id=(e\d{1,4})\b/)||t.match(/^(e\d{1,4})$/)||t.match(/FE-?(\d{1,4})/i);if(!m)return null;return /^e/.test(m[1])?m[1]:'e'+('00'+m[1]).slice(-3)}
-function onCode(text){
-  var id=parseId(text),t=$('#camtxt');if(!id){if(t)t.textContent='소화기 QR이 아닙니다';return}
-  if(id===S.skipId&&Date.now()<S.skipUntil){if(t)t.textContent='방금 점검한 소화기입니다. 다음 QR을 비추세요';S.skipUntil=Date.now()+2500;return}
-  var f=$('#frm');if(f)f.classList.add('hit');buzz(60);go('item',id);
+/** 화면의 네모 칸이 영상의 어느 부분인지 계산해서 그 부분만 잘라 읽음 */
+function grabBox(v){
+  var box=$('.cam'),fr=$('#frm i');if(!box||!fr||!v.videoWidth)return null;
+  var W=box.clientWidth,H=box.clientHeight,vw=v.videoWidth,vh=v.videoHeight,sc=Math.max(W/vw,H/vh);
+  var ox=(W-vw*sc)/2,oy=(H-vh*sc)/2,br=box.getBoundingClientRect(),r=fr.getBoundingClientRect();
+  var sx=(r.left-br.left-ox)/sc,sy=(r.top-br.top-oy)/sc,sw=r.width/sc,sh=r.height/sc;
+  sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(sw,vw-sx);sh=Math.min(sh,vh-sy);
+  var k=Math.min(1,800/Math.max(sw,sh));cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);
+  cx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);return cx.getImageData(0,0,cv.width,cv.height);
 }
-function loop(){
-  var v=$('#vid');if(!v||!stream)return;
-  raf=requestAnimationFrame(loop);
-  var now=Date.now();if(busyDetect||now-lastScan<180||v.readyState<2)return;lastScan=now;
-  if(detector){busyDetect=true;detector.detect(v).then(function(r){busyDetect=false;if(r&&r.length&&stream)onCode(r[0].rawValue)}).catch(function(){busyDetect=false;detector=null});return}
-  var w=v.videoWidth,h=v.videoHeight;if(!w)return;var sc=Math.min(1,720/Math.max(w,h));cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);
-  cx.drawImage(v,0,0,cv.width,cv.height);var img=cx.getImageData(0,0,cv.width,cv.height);
-  var r=window.jsQR?jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'}):null;if(r&&r.data)onCode(r.data);
+function shoot(){
+  var v=$('#vid'),t=$('#camtxt'),b=$('#shoot');if(!v||!stream||shooting)return;
+  shooting=true;if(b){b.disabled=true;b.textContent='읽는 중…'}if(t)t.textContent='움직이지 마세요…';
+  var tries=0,found={};
+  var step=function(){
+    if(!shooting||!stream)return;
+    tries++;var img=grabBox(v),r=img&&window.jsQR?jsQR(img.data,img.width,img.height,{inversionAttempts:'attemptBoth'}):null;
+    if(r&&r.data){var id=parseId(r.data);if(!id){end('소화기 QR이 아닙니다. 다시 촬영하세요');return}
+      found[id]=(found[id]||0)+1;
+      if(found[id]>=2||tries>=8){var f=$('#frm');if(f)f.classList.add('hit');buzz(60);shooting=false;go('item',id);return}}   // 같은 번호가 2번 읽히면 확정
+    if(tries>=8){var ids=Object.keys(found);if(ids.length===1){buzz(60);shooting=false;go('item',ids[0]);return}
+      end(ids.length>1?'QR이 여러 개 잡혔습니다. 하나만 네모 안에 맞추세요':'QR을 찾지 못했습니다. 네모 안에 크게 맞추고 다시 촬영');return}
+    setTimeout(step,120);
+  };
+  var end=function(msg){shooting=false;buzz([30,40,30]);if(t)t.textContent=msg;if(b){b.disabled=false;b.textContent='📷 촬영'}};
+  step();
 }
-
 /* ---------- 저장 ---------- */
 function doSave(s){
   var who=ls('fe.who')||'',pin=ls('fe.pin')||'';
@@ -226,6 +238,7 @@ document.addEventListener('click',function(e){
   else if(a==='rs'){S.reason=k}
   else if(a==='save')doSave(k);
   else if(a==='back')go('scan');
+  else if(a==='shoot')shoot();
   else if(a==='num')go('num');
   else if(a==='numgo')numGo();
   else if(a==='queue')go('queue');
@@ -250,7 +263,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 saveQ();S.view='scan';
 var h=location.hash.match(/e\d{1,4}/);if(h&&api())go('item',h[0]);else draw();
 refresh().then(flush);
-window.__app={S:S,Q:function(){return Q},C:function(){return C},onCode:onCode,flush:flush};
+window.__app={S:S,Q:function(){return Q},C:function(){return C},shoot:shoot,flush:flush};
 })();
 </script>
 </body>
